@@ -1,0 +1,782 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DIGISPARK — The AI Ecosystem & Enterprise Architecture</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Font Awesome for clean tech icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#030712',
+            navy: '#0a1128',
+            cyanGlow: '#00d4ff',
+            electricBlue: '#3b82f6',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #030712;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Subtle animated cyber grid background */
+    .bg-grid {
+      background-image:
+        linear-gradient(to right, rgba(0, 212, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 212, 255, 0.06) 1px, transparent 1px);
+      background-size: 44px 44px;
+    }
+
+    /* Glassmorphism panel */
+    .glass-card {
+      background: linear-gradient(145deg, rgba(10, 17, 40, 0.78), rgba(3, 7, 18, 0.88));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 212, 255, 0.22);
+      transition: all 0.28s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(0, 212, 255, 0.75);
+      box-shadow: 0 0 28px rgba(0, 212, 255, 0.22), inset 0 0 18px rgba(0, 212, 255, 0.07);
+      transform: translateY(-3px);
+    }
+
+    .glass-card.active-node {
+      border-color: #00d4ff;
+      box-shadow: 0 0 32px rgba(0, 212, 255, 0.4), inset 0 0 24px rgba(0, 212, 255, 0.14);
+      background: linear-gradient(145deg, rgba(0, 72, 118, 0.45), rgba(3, 7, 18, 0.92));
+    }
+
+    /* Glowing text & buttons */
+    .text-glow {
+      text-shadow: 0 0 24px rgba(0, 212, 255, 0.55), 0 0 48px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn-glow {
+      background: linear-gradient(135deg, #00d4ff 0%, #2563eb 100%);
+      box-shadow: 0 0 22px rgba(0, 212, 255, 0.4);
+      transition: all 0.25s ease;
+    }
+
+    .btn-glow:hover {
+      box-shadow: 0 0 34px rgba(0, 212, 255, 0.7);
+      transform: translateY(-2px);
+    }
+
+    /* Pulsing central AI Hub */
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      70% { transform: scale(1.16); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+
+    .pulse-ring::before {
+      content: '';
+      position: absolute;
+      inset: -12px;
+      border-radius: 9999px;
+      border: 2px solid rgba(0, 212, 255, 0.55);
+      animation: pulseRing 2.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .float-slow {
+      animation: floatSlow 4.5s ease-in-out infinite;
+    }
+
+    /* Smooth reveal */
+    .fade-in-section {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+    }
+
+    .fade-in-section.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #030712; }
+    ::-webkit-scrollbar-thumb { background: #1e3a8a; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #00d4ff; }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- Toast Notification Container (Replaces alert()) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-2xl border border-cyan-400/60 bg-slate-950/95 px-5 py-4 text-sm text-white shadow-[0_0_30px_rgba(0,212,255,0.3)] backdrop-blur-lg">
+    <div class="flex items-start gap-3">
+      <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cyan-400/20 text-cyan-300">
+        <i class="fa-solid fa-check"></i>
+      </div>
+      <div>
+        <p id="toast-title" class="font-semibold text-cyan-300">Success</p>
+        <p id="toast-message" class="mt-0.5 text-slate-300"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 border-b border-cyan-500/15 bg-obsidian/80 backdrop-blur-xl">
+    <nav class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+      <!-- Brand Logo -->
+      <a href="#" class="flex items-center gap-2.5 group">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/50 bg-gradient-to-br from-cyan-500/20 to-blue-700/30 shadow-[0_0_16px_rgba(0,212,255,0.28)]">
+          <i class="fa-solid fa-bolt text-lg text-cyan-300 group-hover:scale-110 transition-transform"></i>
+        </div>
+        <div class="leading-tight">
+          <span class="block text-lg font-extrabold tracking-wider text-white">DIGI<span class="text-cyan-400">SPARK</span></span>
+          <span class="block text-[10px] font-medium uppercase tracking-[0.2em] text-slate-400">AI Architecture</span>
+        </div>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <div class="hidden items-center gap-7 text-sm font-medium text-slate-300 md:flex">
+        <a href="#ecosystem" class="hover:text-cyan-300 transition-colors">Ecosystem</a>
+        <a href="#pipeline" class="hover:text-cyan-300 transition-colors">Architecture</a>
+        <a href="#services" class="hover:text-cyan-300 transition-colors">Services</a>
+        <a href="#about" class="hover:text-cyan-300 transition-colors">About</a>
+        <a href="#contact" class="hover:text-cyan-300 transition-colors">Contact</a>
+      </div>
+
+      <!-- CTA + Mobile Hamburger -->
+      <div class="flex items-center gap-3">
+        <a href="#contact" class="btn-glow hidden rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-950 sm:inline-flex sm:items-center sm:gap-2">
+          <i class="fa-regular fa-calendar-check"></i>
+          Book a Consultation
+        </a>
+        <button id="mobile-menu-btn" aria-label="Toggle menu" class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-500/30 bg-slate-900/70 text-cyan-300 md:hidden">
+          <i class="fa-solid fa-bars text-lg"></i>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="hidden border-t border-cyan-500/15 bg-obsidian/95 px-4 pb-5 pt-3 md:hidden">
+      <div class="flex flex-col space-y-2 text-sm font-medium text-slate-200">
+        <a href="#ecosystem" class="mobile-link rounded-xl px-3 py-2.5 hover:bg-cyan-500/10 hover:text-cyan-300">Ecosystem</a>
+        <a href="#pipeline" class="mobile-link rounded-xl px-3 py-2.5 hover:bg-cyan-500/10 hover:text-cyan-300">Architecture</a>
+        <a href="#services" class="mobile-link rounded-xl px-3 py-2.5 hover:bg-cyan-500/10 hover:text-cyan-300">Services</a>
+        <a href="#about" class="mobile-link rounded-xl px-3 py-2.5 hover:bg-cyan-500/10 hover:text-cyan-300">About</a>
+        <a href="#contact" class="mobile-link rounded-xl px-3 py-2.5 hover:bg-cyan-500/10 hover:text-cyan-300">Contact</a>
+        <a href="#contact" class="mobile-link btn-glow mt-2 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold text-slate-950">
+          <i class="fa-regular fa-calendar-check"></i>
+          Book a Consultation
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 2. HERO SECTION -->
+    <section class="relative overflow-hidden bg-grid pb-20 pt-14 sm:pb-28 sm:pt-20">
+      <!-- Glowing background orbs -->
+      <div class="pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-cyan-500/15 blur-[110px]"></div>
+      <div class="pointer-events-none absolute right-0 top-1/3 h-72 w-72 rounded-full bg-blue-600/15 blur-[95px]"></div>
+
+      <div class="relative mx-auto max-w-6xl px-4 text-center sm:px-6 lg:px-8">
+        <!-- Udyam Badge -->
+        <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-cyan-950/50 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-cyan-300 shadow-[0_0_18px_rgba(0,212,255,0.2)]">
+          <span class="h-2 w-2 rounded-full bg-cyan-400 animate-ping"></span>
+          Udyam Registered Enterprise &bull; OD-12-0045138
+        </div>
+
+        <!-- Main Headline -->
+        <h1 class="text-glow text-4xl font-black tracking-tight text-white sm:text-6xl lg:text-7xl">
+          THE <span class="bg-gradient-to-r from-cyan-300 via-sky-400 to-blue-500 bg-clip-text text-transparent">AI ECOSYSTEM</span>
+        </h1>
+        <p class="mt-4 text-base font-semibold uppercase tracking-[0.18em] text-cyan-200/90 sm:text-xl">
+          Enterprise Architecture &amp; Modern AI Automation by DIGISPARK
+        </p>
+
+        <!-- Tagline -->
+        <p class="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+          Great enterprises are designed before they are built. We unite strategy, secure web infrastructure, and autonomous AI agents into scalable systems that deliver measurable business outcomes.
+        </p>
+
+        <!-- Buttons -->
+        <div class="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
+          <a href="#ecosystem" class="btn-glow inline-flex w-full items-center justify-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-bold text-slate-950 sm:w-auto">
+            <i class="fa-solid fa-diagram-project"></i>
+            Explore the Ecosystem
+          </a>
+          <a href="#contact" class="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-cyan-400/40 bg-slate-950/60 px-7 py-3.5 text-sm font-semibold text-cyan-200 backdrop-blur-md transition hover:border-cyan-300 hover:bg-cyan-500/10 sm:w-auto">
+            <i class="fa-solid fa-rocket"></i>
+            Start a Project
+          </a>
+        </div>
+
+        <!-- Subtle floating stats -->
+        <div class="mx-auto mt-14 grid max-w-3xl grid-cols-2 gap-4 sm:grid-cols-4">
+          <div class="glass-card rounded-2xl p-4">
+            <p class="text-2xl font-extrabold text-cyan-300">8</p>
+            <p class="mt-1 text-xs font-medium uppercase tracking-wider text-slate-400">AI Core Layers</p>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <p class="text-2xl font-extrabold text-cyan-300">24/7</p>
+            <p class="mt-1 text-xs font-medium uppercase tracking-wider text-slate-400">Autonomous Ops</p>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <p class="text-2xl font-extrabold text-cyan-300">100%</p>
+            <p class="mt-1 text-xs font-medium uppercase tracking-wider text-slate-400">Udyam Verified</p>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <p class="text-2xl font-extrabold text-cyan-300">NIC 63112</p>
+            <p class="mt-1 text-xs font-medium uppercase tracking-wider text-slate-400">Web &amp; Cloud Scope</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. INTERACTIVE AI ECOSYSTEM ARCHITECTURE MAP -->
+    <section id="ecosystem" class="relative py-20 sm:py-24">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="fade-in-section text-center">
+          <span class="text-xs font-bold uppercase tracking-[0.22em] text-cyan-400">Interactive Blueprint</span>
+          <h2 class="mt-2 text-3xl font-extrabold text-white sm:text-4xl">The Complete Architecture of Modern AI</h2>
+          <p class="mx-auto mt-3 max-w-2xl text-sm text-slate-400 sm:text-base">
+            Click any of the 8 core ecosystem layers below to inspect its technical capabilities and real-world business use case.
+          </p>
+        </div>
+
+        <!-- 3-Column Interactive Diagram mirroring the infographic -->
+        <div class="fade-in-section mt-12 grid grid-cols-1 gap-5 lg:grid-cols-3 lg:items-center">
+          <!-- Top / Left Group (4 cards on desktop grid placement) -->
+          <div id="grid-col-left" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-1">
+            <!-- JS injects nodes 1, 2, 3, 4 -->
+          </div>
+
+          <!-- Central Intelligence Layer Hub + Dynamic Detail Panel -->
+          <div class="flex flex-col items-center gap-6 py-4">
+            <!-- Pulsing Central AI Hub -->
+            <div class="relative flex h-56 w-56 flex-col items-center justify-center rounded-full border-2 border-cyan-400/70 bg-gradient-to-b from-cyan-900/40 via-navy to-obsidian text-center shadow-[0_0_55px_rgba(0,212,255,0.35)] pulse-ring float-slow sm:h-64 sm:w-64">
+              <div class="mb-2 flex h-14 w-14 items-center justify-center rounded-full border border-cyan-300/60 bg-cyan-400/15 text-cyan-300 shadow-[0_0_20px_rgba(0,212,255,0.4)]">
+                <i class="fa-solid fa-brain text-2xl"></i>
+              </div>
+              <span class="text-2xl font-black tracking-widest text-white text-glow">AI</span>
+              <span class="mt-1 text-xs font-bold uppercase tracking-[0.2em] text-cyan-300">Intelligence Layer</span>
+              <span class="mt-2 px-4 text-[10px] font-semibold uppercase tracking-widest text-slate-300">
+                Reason &bull; Plan &bull; Act &bull; Learn
+              </span>
+            </div>
+
+            <!-- Interactive Detail Panel -->
+            <div id="detail-panel" class="glass-card w-full rounded-3xl p-6 text-left border-cyan-400/60">
+              <div class="flex items-center justify-between gap-2">
+                <span id="detail-badge" class="rounded-full bg-cyan-400/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-cyan-300">Selected Layer</span>
+                <i id="detail-icon" class="fa-solid fa-robot text-xl text-cyan-300"></i>
+              </div>
+              <h3 id="detail-title" class="mt-3 text-xl font-bold text-white">AI Agents</h3>
+              <p id="detail-subtitle" class="text-xs font-semibold uppercase tracking-wider text-cyan-400">Intelligent &amp; Autonomous</p>
+              <p id="detail-usecase" class="mt-3 text-sm leading-relaxed text-slate-300">
+                Deploy goal-oriented digital workers that qualify leads, draft proposals, query databases, and execute multi-step support tasks autonomously with human oversight.
+              </p>
+              <div class="mt-4 flex flex-wrap gap-2" id="detail-tags"></div>
+            </div>
+          </div>
+
+          <!-- Right Group (4 cards) -->
+          <div id="grid-col-right" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-1">
+            <!-- JS injects nodes 5, 6, 7, 8 -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. CONNECTED ECOSYSTEM FLOW -->
+    <section id="pipeline" class="relative border-y border-cyan-500/15 bg-navy/40 py-20">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="fade-in-section text-center">
+          <span class="text-xs font-bold uppercase tracking-[0.22em] text-cyan-400">End-to-End Pipeline</span>
+          <h2 class="mt-2 text-3xl font-extrabold text-white sm:text-4xl">Connected Ecosystem Flow</h2>
+          <p class="mx-auto mt-3 max-w-2xl text-sm text-slate-400">
+            How DIGISPARK transforms raw enterprise data into automated intelligence and measurable ROI.
+          </p>
+        </div>
+
+        <div class="fade-in-section mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+          <!-- Step 1 -->
+          <div class="glass-card relative flex flex-col items-center rounded-2xl p-5 text-center">
+            <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+              <i class="fa-solid fa-database text-lg"></i>
+            </div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-white">Data Sources</h3>
+            <p class="mt-1.5 text-[11px] text-slate-400">CRM, Docs, SQL &amp; APIs</p>
+            <span class="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 h-6 w-6 items-center justify-center rounded-full bg-cyan-500 text-xs text-slate-950">
+              <i class="fa-solid fa-chevron-right"></i>
+            </span>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="glass-card relative flex flex-col items-center rounded-2xl p-5 text-center">
+            <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+              <i class="fa-solid fa-plug text-lg"></i>
+            </div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-white">APIs &amp; Tools</h3>
+            <p class="mt-1.5 text-[11px] text-slate-400">MCP Servers &amp; Webhooks</p>
+            <span class="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 h-6 w-6 items-center justify-center rounded-full bg-cyan-500 text-xs text-slate-950">
+              <i class="fa-solid fa-chevron-right"></i>
+            </span>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="glass-card relative flex flex-col items-center rounded-2xl p-5 text-center">
+            <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+              <i class="fa-solid fa-microchip text-lg"></i>
+            </div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-white">AI Models</h3>
+            <p class="mt-1.5 text-[11px] text-slate-400">LLMs, RAG &amp; Embeddings</p>
+            <span class="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 h-6 w-6 items-center justify-center rounded-full bg-cyan-500 text-xs text-slate-950">
+              <i class="fa-solid fa-chevron-right"></i>
+            </span>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="glass-card relative flex flex-col items-center rounded-2xl p-5 text-center">
+            <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+              <i class="fa-solid fa-gears text-lg"></i>
+            </div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-white">Automation Engine</h3>
+            <p class="mt-1.5 text-[11px] text-slate-400">LangGraph Orchestration</p>
+            <span class="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 h-6 w-6 items-center justify-center rounded-full bg-cyan-500 text-xs text-slate-950">
+              <i class="fa-solid fa-chevron-right"></i>
+            </span>
+          </div>
+
+          <!-- Step 5 -->
+          <div class="glass-card relative flex flex-col items-center rounded-2xl p-5 text-center">
+            <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+              <i class="fa-solid fa-chart-line text-lg"></i>
+            </div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-white">Insights &amp; Actions</h3>
+            <p class="mt-1.5 text-[11px] text-slate-400">Alerts, Reports &amp; Tasks</p>
+            <span class="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 h-6 w-6 items-center justify-center rounded-full bg-cyan-500 text-xs text-slate-950">
+              <i class="fa-solid fa-chevron-right"></i>
+            </span>
+          </div>
+
+          <!-- Step 6 -->
+          <div class="glass-card flex flex-col items-center rounded-2xl p-5 text-center border-cyan-400/50">
+            <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 shadow-[0_0_16px_rgba(0,212,255,0.45)]">
+              <i class="fa-solid fa-bullseye text-lg"></i>
+            </div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-300">Business Outcomes</h3>
+            <p class="mt-1.5 text-[11px] text-slate-300">Speed, Scale &amp; Revenue</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. BUSINESS IMPACT STRIP -->
+    <section class="py-16">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="fade-in-section grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          <div class="glass-card flex items-center gap-3 rounded-2xl p-4">
+            <i class="fa-solid fa-star text-xl text-cyan-300 shrink-0"></i>
+            <span class="text-xs font-bold uppercase tracking-wider text-white">Smarter Automation</span>
+          </div>
+          <div class="glass-card flex items-center gap-3 rounded-2xl p-4">
+            <i class="fa-solid fa-code-branch text-xl text-cyan-300 shrink-0"></i>
+            <span class="text-xs font-bold uppercase tracking-wider text-white">Better Decisions</span>
+          </div>
+          <div class="glass-card flex items-center gap-3 rounded-2xl p-4">
+            <i class="fa-solid fa-dollar-sign text-xl text-cyan-300 shrink-0"></i>
+            <span class="text-xs font-bold uppercase tracking-wider text-white">Lower Costs</span>
+          </div>
+          <div class="glass-card flex items-center gap-3 rounded-2xl p-4">
+            <i class="fa-solid fa-arrow-trend-up text-xl text-cyan-300 shrink-0"></i>
+            <span class="text-xs font-bold uppercase tracking-wider text-white">Higher Productivity</span>
+          </div>
+          <div class="glass-card col-span-2 flex items-center gap-3 rounded-2xl p-4 sm:col-span-1">
+            <i class="fa-solid fa-shield-halved text-xl text-cyan-300 shrink-0"></i>
+            <span class="text-xs font-bold uppercase tracking-wider text-white">Competitive Edge</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. SERVICE TIERS / SOLUTIONS -->
+    <section id="services" class="py-20">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="fade-in-section text-center">
+          <span class="text-xs font-bold uppercase tracking-[0.22em] text-cyan-400">Solutions</span>
+          <h2 class="mt-2 text-3xl font-extrabold text-white sm:text-4xl">Architecture Tiers for Every Stage</h2>
+          <p class="mx-auto mt-3 max-w-2xl text-sm text-slate-400">
+            Choose a focused starting package or partner with us to architect a full enterprise AI ecosystem.
+          </p>
+        </div>
+
+        <div class="fade-in-section mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <!-- Tier 1 -->
+          <div class="glass-card flex flex-col justify-between rounded-3xl p-7">
+            <div>
+              <span class="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300">Starter</span>
+              <h3 class="mt-4 text-2xl font-bold text-white">RAG &amp; Web Hosting</h3>
+              <p class="mt-2 text-sm text-slate-400">Reliable cloud/web hosting (NIC 63112) paired with a custom knowledge-base AI assistant.</p>
+              <ul class="mt-6 space-y-3 text-sm text-slate-300">
+                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check mt-1 text-cyan-400"></i> Managed Web Hosting &amp; SSL Setup</li>
+                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check mt-1 text-cyan-400"></i> Vector DB &amp; Document RAG Chatbot</li>
+                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check mt-1 text-cyan-400"></i> Reduced Hallucinations &amp; Citations</li>
+                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check mt-1 text-cyan-400"></i> Monthly Monitoring &amp; Support</li>
+              </ul>
+            </div>
+            <button onclick="selectService('Starter RAG & Web Hosting')" class="mt-8 w-full rounded-2xl border border-cyan-400/40 bg-cyan-500/10 py-3 text-sm font-bold text-cyan-200 transition hover:border-cyan-300 hover:bg-cyan-400 hover:text-slate-950">
+              Get Started
+            </button>
+          </div>
+
+          <!-- Tier 2 (Featured) -->
+          <div class="glass-card relative flex flex-col justify-between rounded-3xl border-cyan-400/70 p-7 shadow-[0_0_38px_rgba(0,212,255,0.2)]">
+            <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-cyan-400 to-blue-600 px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-slate-950">
+              Most Popular
+            </span>
+            <div>
+              <span class="rounded-full border border-cyan-400/30 bg-cyan-500/15 px-3 py-1 text-xs font-semibold text-cyan-300">Growth</span>
+              <h3 class="mt-4 text-2xl font-bold text-white">Autonomous Agent Integration</h3>
+              <p class="mt-2 text-sm text-slate-300">Connect AI agents to your CRM, WhatsApp, email, and APIs using MCP servers and automated workflows.</p>
+              <ul class="mt-6 space-y-3 text-sm text-slate-200">
+                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check mt-1 text-cyan-300"></i> Everything in Starter + MCP Servers</li>
+                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check mt-1 text-cyan-300"></i> Autonomous Lead &amp; Support Workflows</li>
+                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check mt-1 text-cyan-300"></i> Human-in-the-Loop Approval Gates</li>
+                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check mt-1 text-cyan-300"></i> Real-time Analytics &amp; Audit Logs</li>
+              </ul>
+            </div>
+            <button onclick="selectService('Autonomous Agent Integration')" class="btn-glow mt-8 w-full rounded-2xl py-3 text-sm font-bold text-slate-950">
+              Get Started
+            </button>
+          </div>
+
+          <!-- Tier 3 -->
+          <div class="glass-card flex flex-col justify-between rounded-3xl p-7">
+            <div>
+              <span class="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300">Enterprise</span>
+              <h3 class="mt-4 text-2xl font-bold text-white">Custom Enterprise Architecture</h3>
+              <p class="mt-2 text-sm text-slate-400">Multi-agent orchestration with LangGraph designed for scale, security, and long-term legacy.</p>
+              <ul class="mt-6 space-y-3 text-sm text-slate-300">
+                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check mt-1 text-cyan-400"></i> Multi-Agent Systems &amp; Delegation</li>
+                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check mt-1 text-cyan-400"></i> Stateful LangGraph Orchestration</li>
+                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check mt-1 text-cyan-400"></i> Enterprise Security &amp; Observability</li>
+                <li class="flex items-start gap-2.5"><i class="fa-solid fa-check mt-1 text-cyan-400"></i> Dedicated Architecture Blueprint</li>
+              </ul>
+            </div>
+            <button onclick="selectService('Custom Enterprise Architecture')" class="mt-8 w-full rounded-2xl border border-cyan-400/40 bg-cyan-500/10 py-3 text-sm font-bold text-cyan-200 transition hover:border-cyan-300 hover:bg-cyan-400 hover:text-slate-950">
+              Get Started
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT / CREDIBILITY SECTION -->
+    <section id="about" class="border-t border-cyan-500/15 bg-navy/30 py-16">
+      <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+        <div class="glass-card fade-in-section rounded-3xl p-8 sm:p-10">
+          <div class="grid grid-cols-1 gap-8 md:grid-cols-3 md:items-center">
+            <div class="md:col-span-2">
+              <span class="text-xs font-bold uppercase tracking-[0.22em] text-cyan-400">Registered &amp; Verified</span>
+              <h2 class="mt-2 text-2xl font-extrabold text-white sm:text-3xl">Built on Strategy. Powered by Systems.</h2>
+              <p class="mt-3 text-sm leading-relaxed text-slate-300">
+                <strong class="text-white">DIGISPARK</strong> is an Udyam-registered Micro enterprise in Services (NIC 63112: Web hosting activities) based in Odisha, India. We combine foundational web infrastructure with modern agentic AI to help businesses operate smarter, faster, and at scale.
+              </p>
+            </div>
+            <div class="space-y-3 rounded-2xl border border-cyan-400/25 bg-obsidian/70 p-5 text-xs">
+              <div>
+                <p class="text-slate-400">Udyam Registration No.</p>
+                <p class="mt-0.5 font-mono font-bold text-cyan-300">UDYAM-OD-12-0045138</p>
+              </div>
+              <div>
+                <p class="text-slate-400">Classification</p>
+                <p class="mt-0.5 font-semibold text-white">Micro Enterprise &bull; Services</p>
+              </div>
+              <div>
+                <p class="text-slate-400">Location</p>
+                <p class="mt-0.5 font-semibold text-white">Raghunathpur, Odisha 754132</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CONTACT SECTION -->
+    <section id="contact" class="py-20">
+      <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <div class="fade-in-section text-center">
+          <span class="text-xs font-bold uppercase tracking-[0.22em] text-cyan-400">Let's Build Together</span>
+          <h2 class="mt-2 text-3xl font-extrabold text-white sm:text-4xl">Start Your AI Transformation</h2>
+          <p class="mx-auto mt-3 max-w-xl text-sm text-slate-400">
+            Tell us about your business goals and we'll map out a practical architecture plan tailored to your team.
+          </p>
+        </div>
+
+        <form id="contact-form" class="glass-card fade-in-section mt-10 rounded-3xl p-6 sm:p-9">
+          <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+              <label for="name" class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-300">Full Name</label>
+              <input id="name" type="text" required placeholder="e.g., Manoj Mandal" class="w-full rounded-xl border border-cyan-500/30 bg-obsidian/80 px-4 py-3 text-sm text-white placeholder-slate-500 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20" />
+            </div>
+            <div>
+              <label for="email" class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-300">Email Address</label>
+              <input id="email" type="email" required placeholder="you@company.com" class="w-full rounded-xl border border-cyan-500/30 bg-obsidian/80 px-4 py-3 text-sm text-white placeholder-slate-500 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20" />
+            </div>
+          </div>
+
+          <div class="mt-5">
+            <label for="service" class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-300">Business Need</label>
+            <select id="service" class="w-full rounded-xl border border-cyan-500/30 bg-obsidian/80 px-4 py-3 text-sm text-white outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20">
+              <option value="Starter RAG & Web Hosting">Starter RAG &amp; Web Hosting</option>
+              <option value="Autonomous Agent Integration">Autonomous Agent Integration</option>
+              <option value="Custom Enterprise Architecture">Custom Enterprise Architecture</option>
+              <option value="General AI Consultation">General AI Consultation</option>
+            </select>
+          </div>
+
+          <div class="mt-5">
+            <label for="message" class="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-300">Project Details</label>
+            <textarea id="message" rows="4" required placeholder="Briefly describe what you want to automate or host..." class="w-full rounded-xl border border-cyan-500/30 bg-obsidian/80 px-4 py-3 text-sm text-white placeholder-slate-500 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"></textarea>
+          </div>
+
+          <button type="submit" class="btn-glow mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-bold text-slate-950">
+            <i class="fa-solid fa-paper-plane"></i>
+            Send Consultation Request
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-cyan-500/20 bg-obsidian py-10 text-sm text-slate-400">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+        <div>
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-bolt text-cyan-400"></i>
+            <span class="text-lg font-extrabold tracking-wider text-white">DIGI<span class="text-cyan-400">SPARK</span></span>
+          </div>
+          <p class="mt-2 text-xs text-slate-400">
+            Udyam Registration No: <span class="font-mono font-semibold text-cyan-300">UDYAM-OD-12-0045138</span>
+          </p>
+          <p class="mt-1 text-xs text-slate-400">
+            Raghunathpur, Jagatsinghpur / Cuttack, Odisha 754132, India
+          </p>
+        </div>
+
+        <div class="flex flex-col items-start gap-2 md:items-end">
+          <a href="mailto:manojmandal08940@gmail.com" class="inline-flex items-center gap-2 text-xs font-medium text-cyan-300 hover:text-cyan-200">
+            <i class="fa-regular fa-envelope"></i>
+            manojmandal08940@gmail.com
+          </a>
+          <p class="text-xs text-slate-500">&copy; 2026 DIGISPARK. Enterprise Architecture &amp; AI Automation.</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Interactive JavaScript -->
+  <script>
+    // Data for the 8 AI Ecosystem Layers
+    const ecosystemLayers = [
+      {
+        id: 'agents',
+        column: 'left',
+        icon: 'fa-robot',
+        title: 'AI Agents',
+        subtitle: 'Intelligent & Autonomous',
+        points: ['Goal-Oriented', 'Memory & Reasoning', 'Tool Use', 'Adaptive Learning'],
+        usecase: 'Deploy goal-oriented digital workers that qualify leads, draft proposals, query databases, and execute multi-step support tasks autonomously with human oversight.'
+      },
+      {
+        id: 'workflows',
+        column: 'left',
+        icon: 'fa-diagram-next',
+        title: 'Autonomous Workflows',
+        subtitle: 'End-to-End Automation',
+        points: ['Trigger → Action → Result', 'Self-Improving Loops', 'Human-in-the-Loop', 'Scalable Execution'],
+        usecase: 'Automate recurring operations like invoice processing, client onboarding, and ticket routing—combining AI speed with human-in-the-loop approval checkpoints.'
+      },
+      {
+        id: 'multi-agent',
+        column: 'left',
+        icon: 'fa-users-gear',
+        title: 'Multi-Agent Systems',
+        subtitle: 'Collaborate to Achieve More',
+        points: ['Specialized Agents', 'Communication', 'Delegation', 'Consensus & Voting'],
+        usecase: 'Orchestrate a team of specialized AI agents—researcher, writer, reviewer, and compliance checker—that collaborate and vote before delivering final outputs.'
+      },
+      {
+        id: 'rag',
+        column: 'left',
+        icon: 'fa-magnifying-glass-chart',
+        title: 'RAG Architecture',
+        subtitle: 'Retrieve. Augment. Generate.',
+        points: ['Retrieve Relevant Data', 'Augment Context', 'Generate Accurate Output', 'Reduce Hallucinations'],
+        usecase: 'Ground AI responses directly in your company PDFs, SOPs, and product catalogs so teams and customers get accurate, cited answers with minimal hallucinations.'
+      },
+      {
+        id: 'langgraph',
+        column: 'right',
+        icon: 'fa-circle-nodes',
+        title: 'LangGraph',
+        subtitle: 'Agent Orchestration',
+        points: ['State Management', 'Node & Edge Logic', 'Durable Execution', 'Complex Flows'],
+        usecase: 'Build reliable, stateful AI pipelines with branching logic, retries, and persistent memory so complex business workflows never lose context mid-execution.'
+      },
+      {
+        id: 'vector-db',
+        column: 'right',
+        icon: 'fa-database',
+        title: 'Vector Databases',
+        subtitle: 'Semantic Knowledge Store',
+        points: ['High-Dimensional Search', 'Embeddings', 'Similarity Matching', 'Real-Time Retrieval'],
+        usecase: 'Store millions of documents, support logs, and customer notes as embeddings for instant semantic search and real-time context retrieval.'
+      },
+      {
+        id: 'mcp',
+        column: 'right',
+        icon: 'fa-server',
+        title: 'MCP Servers',
+        subtitle: 'Model Context Protocol',
+        points: ['Standardized Interfaces', 'Secure Connections', 'Tool & Data Access', 'Extensible Integrations'],
+        usecase: 'Safely connect AI models to your existing ERPs, Google Workspace, SQL databases, and web APIs through standardized, permission-controlled protocols.'
+      },
+      {
+        id: 'enterprise',
+        column: 'right',
+        icon: 'fa-building-shield',
+        title: 'Enterprise AI Automation',
+        subtitle: 'Scalable. Secure. Reliable.',
+        points: ['Business-Grade Security', 'Audit & Observability', 'Scalable Infrastructure', 'ROI-Driven Automation'],
+        usecase: 'Run production AI systems with role-based access, full audit logs, cost monitoring, and high-availability web hosting built to scale with demand.'
+      }
+    ];
+
+    const leftCol = document.getElementById('grid-col-left');
+    const rightCol = document.getElementById('grid-col-right');
+
+    function renderEcosystemCards() {
+      ecosystemLayers.forEach((layer, index) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.dataset.id = layer.id;
+        card.className = `glass-card ecosystem-node w-full rounded-2xl p-5 text-left ${index === 0 ? 'active-node' : ''}`;
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-400/35 bg-cyan-500/10 text-cyan-300">
+              <i class="fa-solid ${layer.icon}"></i>
+            </div>
+            <span class="rounded-full bg-slate-900/80 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Layer 0${index + 1}</span>
+          </div>
+          <h3 class="mt-3 text-base font-bold text-white">${layer.title}</h3>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-cyan-400">${layer.subtitle}</p>
+          <ul class="mt-3 space-y-1 text-xs text-slate-300">
+            ${layer.points.map(pt => `<li class="flex items-center gap-2"><span class="h-1 w-1 rounded-full bg-cyan-400"></span>${pt}</li>`).join('')}
+          </ul>
+        `;
+        card.addEventListener('click', () => activateNode(layer));
+        if (layer.column === 'left') leftCol.appendChild(card);
+        else rightCol.appendChild(card);
+      });
+
+      // Initialize detail panel with first layer
+      activateNode(ecosystemLayers[0]);
+    }
+
+    function activateNode(layer) {
+      document.querySelectorAll('.ecosystem-node').forEach(el => {
+        el.classList.toggle('active-node', el.dataset.id === layer.id);
+      });
+      document.getElementById('detail-title').textContent = layer.title;
+      document.getElementById('detail-subtitle').textContent = layer.subtitle;
+      document.getElementById('detail-usecase').textContent = layer.usecase;
+      document.getElementById('detail-icon').className = `fa-solid ${layer.icon} text-xl text-cyan-300`;
+      const tagsContainer = document.getElementById('detail-tags');
+      tagsContainer.innerHTML = layer.points
+        .map(p => `<span class="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-1 text-[10px] font-medium text-cyan-200">${p}</span>`)
+        .join('');
+    }
+
+    renderEcosystemCards();
+
+    // Mobile Menu Toggle
+    const mobileBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileBtn.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+    document.querySelectorAll('.mobile-link').forEach(link => {
+      link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+    });
+
+    // Toast notification helper
+    function showToast(title, message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-message').textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 4500);
+    }
+
+    // Pre-fill service tier & scroll to contact form
+    function selectService(serviceName) {
+      const select = document.getElementById('service');
+      select.value = serviceName;
+      document.getElementById('contact').scrollIntoView({ behavior: 'smooth' });
+      showToast('Package Selected', `Pre-filled "${serviceName}" in the consultation form.`);
+    }
+
+    // Contact Form Submission
+    document.getElementById('contact-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const service = document.getElementById('service').value;
+      showToast(
+        'Request Received!',
+        `Thank you, ${name}. DIGISPARK will reach out shortly regarding ${service}.`
+      );
+      e.target.reset();
+    });
+
+    // Scroll reveal animation
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.fade-in-section').forEach(el => observer.observe(el));
+  </script>
+</body>
+</html>
+```
